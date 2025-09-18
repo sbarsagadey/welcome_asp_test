@@ -1,4 +1,4 @@
-# ASP.NET Core CI/CD Pipeline for Azure DevOps
+# ASP.NET Core CI/CD Pipeline for Azure DevOps (Free Hosted Agent)
 trigger:
 - main
 - develop
@@ -12,34 +12,32 @@ variables:
 
 stages:
 - stage: Build
-  displayName: 'Build and Test'
+  displayName: 'Build & Package'
   jobs:
   - job: BuildJob
-    displayName: 'Build Application'
+    displayName: 'Build ASP.NET Core App'
     steps:
     - task: UseDotNet@2
-      displayName: 'Use .NET 8 SDK'
+      displayName: 'Install .NET SDK'
       inputs:
         packageType: 'sdk'
         version: '$(dotNetVersion)'
-        includePreviewVersions: false
 
     - task: DotNetCoreCLI@2
-      displayName: 'Restore packages'
+      displayName: 'Restore dependencies'
       inputs:
         command: 'restore'
         projects: '**/*.csproj'
-        feedsToUse: 'select'
 
     - task: DotNetCoreCLI@2
-      displayName: 'Build application'
+      displayName: 'Build project'
       inputs:
         command: 'build'
         projects: '**/*.csproj'
         arguments: '--configuration $(buildConfiguration) --no-restore'
 
     - task: DotNetCoreCLI@2
-      displayName: 'Publish application'
+      displayName: 'Publish project'
       inputs:
         command: 'publish'
         publishWebProjects: true
@@ -47,28 +45,17 @@ stages:
         zipAfterPublish: true
 
     - task: PublishBuildArtifacts@1
-      displayName: 'Publish artifacts'
+      displayName: 'Publish build artifacts'
       inputs:
         pathToPublish: '$(Build.ArtifactStagingDirectory)'
         artifactName: 'drop'
 
+# Optional: Deployment stage to Azure App Service
 - stage: Deploy
-  displayName: 'Deploy to Azure'
+  displayName: 'Deploy to Free Azure App Service'
   dependsOn: Build
   condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
   jobs:
   - deployment: DeployJob
-    displayName: 'Deploy to Azure App Service'
-    environment: 'production'
-    strategy:
-      runOnce:
-        deploy:
-          steps:
-          - task: AzureWebApp@1
-            displayName: 'Deploy to Azure Web App'
-            inputs:
-              azureSubscription: '$(azureServiceConnection)'
-              appType: 'webApp'
-              appName: '$(webAppName)'
-              package: '$(Pipeline.Workspace)/drop/**/*.zip'
-              deploymentMethod: 'zipDeploy'
+    displayName: 'Deploy Web App'
+    environmen
